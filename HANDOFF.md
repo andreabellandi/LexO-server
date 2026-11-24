@@ -1,5 +1,23 @@
 # LexO-server — handoff per attività Codex
 
+Aggiornato al 24 novembre 2026 con una correzione di produzione LexInt
+selezionata dal lavoro sperimentale DSH2027, senza includere dataset, risultati,
+report, interrogazioni o documentazione della valutazione. Il ledger privato
+registra ora `snapshotTripleCount` per gli snapshot creati dal runtime: la
+rimozione successiva di uno snapshot storico non vuoto viene distinta da un
+graph intenzionalmente vuoto e produce un nuovo audit append-only
+`INDETERMINATE` con `LEXINT_AUDIT_INPUT_UNAVAILABLE`. La lettura resta
+retrocompatibile con le versioni precedenti prive del conteggio. Sono stati
+aggiornati il test repository `LexIntWorkflowTest`, la guida operativa LexInt e
+il changelog; ontologie, risultati DSH2027, `README.md`, `Dockerfile` e
+`compose.yaml` non sono stati modificati. Sul branch `master`, il test mirato
+`mvn -o -Dtest=LexIntWorkflowTest test` ha superato 13 test; `mvn -o verify` ha
+superato 365 test unitari/repository e generato il WAR, mentre i 20 E2E opt-in
+sono stati compilati e saltati perché non era configurato un deployment
+Tomcat/GraphDB dedicato. `docker compose config --quiet` e
+`docker compose build lexo` sono riusciti; la build container ha rieseguito i
+365 test. Non sono stati avviati servizi né modificati volumi GraphDB.
+
 Aggiornato al 20 novembre 2026 con l'implementazione locale di LexInt
 Management e LexInt Publication & Audit su `master`, partito allineato a
 `origin/master` (`0c15581df2207756a40b97c443b45a1c6d0b5429`). Il lavoro non è

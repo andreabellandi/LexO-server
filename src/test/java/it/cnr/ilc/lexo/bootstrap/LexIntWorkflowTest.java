@@ -146,6 +146,16 @@ class LexIntWorkflowTest {
         assertThat(publications.getVersion(draft.id).audit).hasSize(1);
         assertThat(publications.getVersion(baseline.version.id).state)
                 .isEqualTo("PUBLISHED");
+        try (RepositoryConnection connection = repository.getConnection()) {
+            IRI auditGraph = iri(LexOProperties.getProperty(
+                    "GraphDb.lexintAuditNamedGraph"));
+            assertThat(connection.hasStatement(iri(baseline.version.iri),
+                    SNAPSHOT_TRIPLE_COUNT,
+                    vf.createLiteral("1", XSD.NON_NEGATIVE_INTEGER), false,
+                    auditGraph)).isTrue();
+            assertThat(connection.hasStatement(iri(draft.iri),
+                    SNAPSHOT_TRIPLE_COUNT, null, false, auditGraph)).isTrue();
+        }
         LexIntPublicationManager.VersionCreation baselineReplay =
                 publications.baseline("it", actor);
         assertThat(baselineReplay.replayed).isTrue();
@@ -272,6 +282,15 @@ class LexIntWorkflowTest {
         assertThat(publications.auditHistory(first.id).get(
                 publications.auditHistory(first.id).size() - 1).errorCodes)
                 .contains("LEXINT_DATA_INCONSISTENT");
+
+        try (RepositoryConnection connection = repository.getConnection()) {
+            connection.clear(iri(baseline.version.snapshotGraphIri));
+        }
+        AuditReportDetails missingSnapshot = publications.verify(first.id,
+                false, actor);
+        assertThat(missingSnapshot.outcome).isEqualTo("INDETERMINATE");
+        assertThat(missingSnapshot.errorCodes)
+                .contains("LEXINT_AUDIT_INPUT_UNAVAILABLE");
     }
 
     @Test

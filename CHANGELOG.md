@@ -292,6 +292,9 @@ starts from the ongoing `Unreleased` work.
 
 ### Fixed
 
+- LexInt historical verification now distinguishes a removed, previously
+  non-empty snapshot from an intentionally empty graph and appends an
+  `INDETERMINATE` report with `LEXINT_AUDIT_INPUT_UNAVAILABLE`.
 - LexInt historical verification now fails closed when publication links or
   provenance metadata are damaged, persists diagnostic `INDETERMINATE`
   reports, returns version audit history, rejects malformed Bearer headers

@@ -119,6 +119,14 @@ Una decisione finalizzata è immutabile. Gli esiti ammessi sono `adopted`,
 Gli stati sono `RESERVED`, `CURRENT` e `PUBLISHED`. Il client non sceglie né il
 codice versione né il graph snapshot.
 
+Per le versioni create dal runtime corrente, il ledger privato conserva anche
+`lexint-management:snapshotTripleCount`. Il valore non è un dato lessicale né
+un'estensione delle ontologie contrattuali: serve a distinguere uno snapshot
+storico non vuoto successivamente rimosso da un graph intenzionalmente vuoto.
+In verifica, la scomparsa di un input registrato produce un report append-only
+`INDETERMINATE` con `LEXINT_AUDIT_INPUT_UNAVAILABLE`; una mutazione leggibile
+continua invece a produrre `FAIL` con il delta puntuale.
+
 ### Pubblicazione e audit
 
 | Metodo | Path | Uso |
