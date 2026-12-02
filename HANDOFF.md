@@ -1,5 +1,22 @@
 # LexO-server — handoff per attività Codex
 
+Aggiornato al 2 dicembre 2026 con la ristrutturazione richiesta di `README.md`
+su `master`, allineato a `origin/master` (`bea0c3d`). Il nuovo README resta
+compatto e presenta in modo immediato le capacità correnti di lessico,
+dizionari Lexicog e dizionari esplicativi combinatori (ECD), testi e corpora,
+ricerca Lucene e attestazioni, WordNet, LexInt e provenienza CPP;
+riassume inoltre architettura e isolamento dei repository, aggiunge un quick
+start Docker verificabile e rimanda alle guide specialistiche senza duplicarne
+i dettagli. Il link del badge build punta ora al repository `LexO-server`.
+`CHANGELOG.md` registra la revisione nella sezione `Unreleased / Changed`.
+Nessun codice, contratto REST, configurazione o dato applicativo è stato
+modificato. La directory non tracciata `evaluation/`, già presente dopo il
+cambio dal branch sperimentale, è stata preservata e non inclusa nel lavoro.
+Verifiche completate: `git diff --check` e `docker compose config --quiet`
+riusciti; `mvn -o test` ha superato 365 test unitari/repository senza failure,
+errori o skip. Gli stack trace dei percorsi d'errore simulati e i warning Maven
+e Lucene già noti restano attesi. Non sono stati eseguiti deploy o test E2E.
+
 Aggiornato al 24 novembre 2026 con una correzione di produzione LexInt
 selezionata dal lavoro sperimentale DSH2027, senza includere dataset, risultati,
 report, interrogazioni o documentazione della valutazione. Il ledger privato

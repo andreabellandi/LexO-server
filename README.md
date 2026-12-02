@@ -1,38 +1,83 @@
-# LexO-server: _REST services for Linguistic Linked Data_ 
+# LexO-server
 
-[![Build Status](images/build-passing.png)](https://github.com/andreabellandi/LexO-backend) [![N|Solid](images/clarin.png)](https://ilc4clarin.ilc.cnr.it/) 
+> REST services for creating, publishing, and querying Linguistic Linked Data.
 
-LexO-server is a backend software providing REST services for building and managing linguistic resources in the context of the Semantic Web, in particular:
-- lexical and terminological resources are based on the [_OntoLex-Lemon_](https://www.w3.org/2016/05/ontolex/) model;
-- lexicographic resources (dictionaries) are based on the [_Lexicog_](https://www.w3.org/2019/09/lexicog/) model;
-- Explanatory Combinatorial Dictionaries (ECDs) are represented using a combination of these two models.
+[![Build status](images/build-passing.png)](https://github.com/andreabellandi/LexO-server)
+[![CLARIN](images/clarin.png)](https://ilc4clarin.ilc.cnr.it/)
 
-LexO-server uses the [Swagger](https://swagger.io/) open source tool. It helps one to design and to document APIs at scale, for easing and supporting the front end GUI development process
+LexO-server is a Java backend for managing lexical resources, dictionaries,
+Explanatory Combinatorial Dictionaries (ECDs), corpora, attestations, and
+WordNets as RDF. It combines established linguistic models with documented
+REST APIs and explicit named-graph isolation.
 
-## Features
+## Core capabilities
 
-- Targeted for web apps oriented at different lexicographic-based tasks, such as editing, linking, data visualization, dictionary making, linguistic annotation
-- Lexical level implemented by the [_OntoLex-Lemon_](https://www.w3.org/2016/05/ontolex/) and the [_Lexicog_](https://www.w3.org/2019/09/lexicog/) models.
-- Conceptual level implemented by the [_SKOS_](https://www.w3.org/2004/02/skos/) model 
-- Integrated user authentication addressed by [KeyCloak](https://www.keycloak.org/) 
-- Possibility to manage bibliographical items with [Zotero](https://www.zotero.org/) 
-- Integration with remote SPARQL endpoints 
-- Export data as Linked Data (RDF/XML, Turtle, N3, NQuads)
+| Area | Highlights |
+| --- | --- |
+| **Lexical resources** | OntoLex-Lemon and SKOS data; language-scoped CRUD; RDF metadata and workflow support |
+| **Dictionaries and ECDs** | Lexicog dictionaries and dictionary entries; ECD entries, forms, ordered meanings, semantic trees and lexical functions |
+| **Texts and corpora** | TXT, controlled CommonMark, CoNLL-U and annotated JSON; NIF conversion; corpora, folders and Unicode-safe offsets |
+| **Search and attestations** | Apache Lucene full-text and lemma search; collocations; FrAC attestations; Web Annotation export |
+| **WordNet** | GWA 1.4 CRUD for WordNets, entries, forms, senses, synsets, relations and controlled entry status |
+| **Publication and provenance** | LexInt review, versioning, publication and audit; CPP provenance for collocation runs |
 
-## Tech
+## Architecture
 
-LexO-server uses the following technology to work properly:
+- **Java 8**, Jersey/JAX-RS (`javax.*`) and a WAR deployed on **Tomcat 9**.
+- **GraphDB Free 10** with three isolated repositories: `LexOLexica`,
+  `LexOTexts`, and `LexOWordnets`.
+- **Apache Lucene** on the filesystem for corpus search and collocation
+  analysis.
+- Optional **Keycloak** authentication and interactive **Swagger UI**.
 
-- Java 8 or later
-- Apache Tomcat 9 (the current `javax.*` application is not compatible with
-  Tomcat 10/Jakarta)
-- [GraphDB Free](https://graphdb.ontotext.com/) - Semantic Graph Database, compliant with W3C Standards.
+Application RDF is stored in dedicated named graphs; the default graph is not
+used for application data. Bootstrap is idempotent and installs repositories,
+schemas, SHACL resources, and lexical indexes from versioned manifests.
 
-LexO-server persists lexical and textual data in GraphDB. It does not require
-MySQL or another relational database.
+## Quick start with Docker
 
-## About LexO-server (download and install)
+Requirements: Docker Desktop or Docker Engine with Compose v2.
 
-For general information, the linguistic models used by LexO-server, available
-services, technical documentation, and download and installation instructions,
-visit [https://klab.ilc.cnr.it/lexo-server/](https://klab.ilc.cnr.it/lexo-server/).
+```bash
+cp -n .env.example .env
+docker compose up -d --build
+docker compose ps
+```
+
+When both services are healthy, open:
+
+- Swagger UI: <http://localhost:8080/LexO-server/>
+- readiness: <http://localhost:8080/LexO-server/service/health/ready>
+- GraphDB: <http://localhost:7200/>
+
+Configuration can be supplied through `.env`, an external properties file,
+`LEXO_*` environment variables, or JVM system properties. See the
+[Docker quick start](docs/docker-quickstart.md) before updating containers or
+managing persistent volumes.
+
+## Build and test
+
+Use JDK 8 and Maven 3.8 or later:
+
+```bash
+mvn clean package
+```
+
+The deployable artifact is written to `target/LexO-server.war`. End-to-end
+tests are opt-in because they require isolated Tomcat, GraphDB, filesystem, and
+Lucene resources.
+
+## Documentation
+
+- [Docker deployment and operations](docs/docker.md)
+- [Lexical CRUD services](docs/lexicon-services.md)
+- [Explanatory Combinatorial Dictionary services](docs/ecd-services.md)
+- [Text and Lucene architecture](docs/text-lucene-architecture.md)
+- [WordNet services](docs/wordnet-services.md)
+- [LexInt publication and audit](docs/lexint-services.md)
+- [CPP run provenance](docs/cpp-run-services.md)
+- [GraphDB bootstrap and named graphs](src/main/resources/bootstrap/README.md)
+- [Unreleased changes](CHANGELOG.md)
+
+For project background and linguistic resources, visit the
+[LexO-server website](https://klab.ilc.cnr.it/lexo-server/).

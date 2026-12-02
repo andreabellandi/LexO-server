@@ -171,6 +171,10 @@ starts from the ongoing `Unreleased` work.
 
 ### Changed
 
+- The README now provides a concise overview of the current lexical,
+  dictionary, Explanatory Combinatorial Dictionary, text, search, WordNet,
+  LexInt and CPP capabilities, together with the supported architecture,
+  Docker quick start and focused documentation links.
 - The LexInt profile property is consistently named
   `lexint:targetAssertion` in the packaged ontology, shape and runtime code;
   the distinct Publication property remains `pub:targetAssertion`.
