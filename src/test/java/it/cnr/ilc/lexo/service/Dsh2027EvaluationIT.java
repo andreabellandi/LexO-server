@@ -216,8 +216,12 @@ class Dsh2027EvaluationIT {
                 @Override public void run(CaseRecorder c) throws Exception { t12(c); }
             });
             runCounterexamples();
+            run("T13", "longitudinal-semantic-revision", new CaseAction() {
+                @Override public void run(CaseRecorder c) throws Exception { t13(c); }
+            });
         } else {
             notRun("T12", "not included in core mode");
+            notRun("T13", "not included in core mode");
         }
 
         completeCq6Evidence();
@@ -874,6 +878,153 @@ class Dsh2027EvaluationIT {
                 + "/audit", c);
         check(audit.size() >= 3, "historical reports are append-only", c);
         runCq7(s, historical.json, missing.json, c);
+        c.captureAfter();
+    }
+
+    private void t13(CaseRecorder c) throws Exception {
+        Scenario s = publishT1(c, true, "dhq-t13-v2-");
+        Model expectedV1 = fixture("fixtures/expected-v1.ttl");
+        Model expectedV2 = fixture("fixtures/expected-v2.ttl");
+        Model expectedV3 = fixture("fixtures/expected-v3.ttl");
+        assertGraph(s.v1Graph, expectedV1, "T13 original V1", c);
+        assertGraph(s.v2Graph, expectedV2, "T13 original V2", c);
+        JsonNode v3 = requireStatus(postJson("lexint/versions/drafts",
+                languageBody(), Collections.<String, String>emptyMap(), c), 201).json;
+        String version = v3.path("iri").asText();
+        String single = s.semanticClaim.path("iri").asText();
+        JsonNode suspended = createAndFinalizeDecision(single, version, "suspended",
+                "Retain the one-sense proposal as unresolved in V3", c);
+        List<ObjectNode> targets = new ArrayList<ObjectNode>();
+        for (String suffix : Arrays.asList("B", "C")) {
+            targets.add(target(EX + "senseCandidate" + suffix, RDF.TYPE.stringValue(),
+                    "IRI", ONTOLEX + "LexicalSense"));
+            targets.add(target(EX + "razza", ONTOLEX + "sense",
+                    "IRI", EX + "senseCandidate" + suffix));
+            targets.add(target(EX + "senseCandidate" + suffix, ONTOLEX + "reference",
+                    "IRI", EX + "conceptCandidate" + suffix));
+        }
+        JsonNode alternative = requireStatus(postJson("lexint/claims",
+                claim("Hypothetical alternative two-sense analysis; no historical truth claim",
+                        Arrays.asList(
+                            "https://www.cdec.it/formazione/percorsi/per-la-storia-della-shoah/i-testi-programmatici-del-razzismo-e-dellantisemitismo-fascista/",
+                            "https://www.senato.it/istituzione/la-costituzione/principi-fondamentali/articolo-3"),
+                        targets), Collections.<String, String>emptyMap(), c), 201).json;
+        JsonNode adopted = createAndFinalizeDecision(alternative.path("iri").asText(),
+                version, "adopted", "Hypothetically adopt the complete two-sense analysis", c);
+        check(alternative.path("targets").size() == 6
+                && alternative.path("evidenceIris").size() == 2,
+                "Alternative exposes six targets and two documentary sources", c);
+        ObjectNode[] operations = new ObjectNode[6];
+        for (int i = 0; i < operations.length; i++) {
+            operations[i] = operation("INSERT",
+                    alternative.path("targets").get(i).path("iri").asText(),
+                    adopted.path("iri").asText());
+        }
+        ObjectNode full = planWithVersions(s.v2.path("iri").asText(), version, operations);
+        c.captureBefore();
+        String before = evaluationDigest();
+        ObjectNode partial = planWithVersions(s.v2.path("iri").asText(), version,
+                operation("INSERT", targetWithObjectValue(alternative,
+                    EX + "senseCandidateB").path("iri").asText(), adopted.path("iri").asText()));
+        HttpResult partialPreview = postJson("lexint/publications/preview", partial,
+                Collections.<String, String>emptyMap(), c);
+        check(partialPreview.status == 200
+                && partialPreview.json.path("partialClaims").asBoolean(),
+                "Partial preview is allowed but flagged; not a lexical completeness check", c);
+        check(before.equals(evaluationDigest()), "Partial preview has no side effects", c);
+        ObjectNode mixed = full.deepCopy();
+        mixed.withArray("operations").add(operation("INSERT",
+                s.semanticClaim.path("targets").get(0).path("iri").asText(),
+                suspended.path("iri").asText()));
+        HttpResult badPreview = postJson("lexint/publications/preview", mixed,
+                Collections.<String, String>emptyMap(), c);
+        check(badPreview.status == 422
+                && "LEXINT_DECISION_NOT_ELIGIBLE".equals(badPreview.errorCode()),
+                "Mixed alternative plan is rejected", c);
+        HttpResult badPublish = publish(mixed, s.targetEtag,
+                "dhq-t13-mixed-" + UUID.randomUUID(), c);
+        check(badPublish.status == 422
+                && "LEXINT_DECISION_NOT_ELIGIBLE".equals(badPublish.errorCode()),
+                "Direct mixed publication is rejected", c);
+        check(before.equals(evaluationDigest()), "Rejected mixed plan has no side effects", c);
+        HttpResult preview = postJson("lexint/publications/preview", full,
+                Collections.<String, String>emptyMap(), c);
+        check(preview.status == 200 && "READY".equals(preview.json.path("status").asText())
+                && !preview.json.path("partialClaims").asBoolean(), "Complete preview ready", c);
+        HttpResult published = publish(full, preview.json.path("baseEtag").asText(),
+                "dhq-t13-v3-" + UUID.randomUUID(), c);
+        c.expectedHttp = "201"; c.observedHttp = String.valueOf(published.status);
+        c.expectedAudit = "PASS"; c.observedAudit = published.json.path("auditStatus").asText();
+        check(published.status == 201 && "PASS".equals(c.observedAudit),
+                "Full semantic revision published with initial PASS", c);
+        String pubId = published.json.path("id").asText();
+        String pubIri = published.json.path("iri").asText();
+        IRI v3Graph = iri(getJson("lexint/versions/" + v3.path("id").asText(), c)
+                .path("snapshotGraphIri").asText());
+        assertGraph(s.v1Graph, expectedV1, "V1 preserved after semantic revision", c);
+        assertGraph(s.v2Graph, expectedV2, "V2 preserved after semantic revision", c);
+        assertGraph(v3Graph, expectedV3, "V3 equals independently specified oracle", c);
+        assertGraph(ACTIVE, expectedV3, "Active graph equals V3 oracle", c);
+        Delta observed = delta(graph(s.v2Graph), graph(v3Graph));
+        check(observed.added.size() == 6 && observed.removed.isEmpty(),
+                "Exactly six semantic insertions and no deletions", c);
+        check(published.json.path("operations").size() == 6
+                && countType(AUDIT, PUB + "Publication") == 2L,
+                "Two publications and six V3 operations", c);
+        check(nonePublished(semanticStatements(), ACTIVE)
+                && nonePublished(semanticStatements(), v3Graph)
+                && countSemanticOperations(single) == 0L,
+                "Suspended one-sense alternative never materialized or authorized", c);
+        try (RepositoryConnection connection = repository.getConnection()) {
+            check(connection.hasStatement(iri(single), iri(LEXINT + "targetAssertion"),
+                    null, false, RECORDS), "Original competing claim retained", c);
+            check(connection.hasStatement(iri(s.semanticDecision.path("iri").asText()),
+                    iri(LEXINT + "decisionOutcome"), iri(LEXINT + "suspended"), false, RECORDS)
+                    && connection.hasStatement(iri(s.semanticDecision.path("iri").asText()),
+                    iri(LEXINT + "appliesToVersion"), iri(s.v2.path("iri").asText()), false, RECORDS),
+                    "Original V2 suspension retained", c);
+            check(connection.hasStatement(iri(suspended.path("iri").asText()),
+                    iri(LEXINT + "decisionOutcome"), iri(LEXINT + "suspended"), false, RECORDS)
+                    && connection.hasStatement(iri(suspended.path("iri").asText()),
+                    iri(LEXINT + "appliesToVersion"), iri(version), false, RECORDS),
+                    "V3 suspension independently documented", c);
+            int n = 0;
+            try (RepositoryResult<Statement> links = connection.getStatements(
+                    iri(pubIri), iri(PUB + "hasOperation"), null, false, AUDIT)) {
+                while (links.hasNext()) {
+                    Resource op = (Resource) links.next().getObject();
+                    check(connection.hasStatement(op, iri(PUB + "authorizedBy"),
+                            iri(adopted.path("iri").asText()), false, AUDIT),
+                            "V3 operation " + (++n) + " linked to adopted decision", c);
+                }
+            }
+            check(n == 6, "All six operation records inspected", c);
+        }
+        HttpResult historical = postEmpty("lexint/publications/" + s.publicationId
+                + "/verify?author=" + AUTHOR, c);
+        check(historical.status == 201 && "PASS".equals(historical.json.path("outcome").asText()),
+                "Original transition independently verifies after V3", c);
+        HttpResult current = postEmpty("lexint/publications/" + pubId + "/verify?author=" + AUTHOR, c);
+        check(current.status == 201 && "PASS".equals(current.json.path("outcome").asText()),
+                "V2-to-V3 independently verifies", c);
+        exportEvaluationGraphs(c.directory.resolve("graph-valid-v3.trig"));
+        try (RepositoryConnection connection = repository.getConnection()) {
+            connection.remove(iri(EX + "senseCandidateB"), iri(ONTOLEX + "reference"),
+                    iri(EX + "conceptCandidateB"), v3Graph);
+        }
+        HttpResult fault = postEmpty("lexint/publications/" + pubId + "/verify?author=" + AUTHOR, c);
+        check(fault.status == 201 && "FAIL".equals(fault.json.path("outcome").asText())
+                && fault.json.path("missingTripleCount").asLong() == 1L
+                && fault.json.path("unexpectedTripleCount").asLong() == 0L,
+                "Missing sense reference detected as exactly one missing statement", c);
+        HttpResult earlier = postEmpty("lexint/publications/" + s.publicationId
+                + "/verify?author=" + AUTHOR, c);
+        check(earlier.status == 201 && "PASS".equals(earlier.json.path("outcome").asText()),
+                "V3 fault does not invalidate preserved V1-to-V2", c);
+        JsonNode audit = getJson("lexint/publications/" + pubId + "/audit", c);
+        check(audit.size() >= 3 && "PASS".equals(audit.get(0).path("outcome").asText()),
+                "Later failure does not overwrite initial PASS", c);
+        c.notes = "6 insertions, 0 deletions; competing proposal preserved; both transitions PASS before deliberate V3 fault; V3 audit FAIL with 1 missing reference while V1-to-V2 remains PASS";
         c.captureAfter();
     }
 
@@ -1898,7 +2049,7 @@ class Dsh2027EvaluationIT {
         try (BufferedWriter writer = Files.newBufferedWriter(file,
                 StandardCharsets.UTF_8)) {
             writer.write("test_id,condition,expected,observed,status\n");
-            for (int i = 1; i <= 12; i++) {
+            for (int i = 1; i <= 13; i++) {
                 String id = String.format(Locale.ROOT, "T%02d", Integer.valueOf(i));
                 CaseResult result = findResult(id);
                 csv(writer, id, conditions.get(id), expectedFor(id),
@@ -1981,7 +2132,7 @@ class Dsh2027EvaluationIT {
                 + "Run `" + runId + "` evaluated base revision `"
                 + revision + "` against a dedicated GraphDB stack. Identity assurance was "
                 + "`DECLARED`; this is not strong authentication.\n\n"
-                + "## What we tried\n\nT1–T12 publication, rejection, rollback, "
+                + "## What we tried\n\nT1–T13 publication, rejection, rollback, "
                 + "retry, writer-boundary and historical-audit cases, plus CQ1–CQ7 "
                 + "and CE1–CE3 in `all` mode. T09 used the deployed GraphDB "
                 + "repository through RDF4J HTTPRepository and an internal test-only "
@@ -2036,7 +2187,7 @@ class Dsh2027EvaluationIT {
                 .append("| CE1–CE3 | 3 discrepancy cases detected | ")
                 .append(comparisons.size()).append(" cases recomputed; outcomes in ")
                 .append("`comparison.csv` |\n")
-                .append("| Aggregate T01–T12 | Reported 12 passed | ")
+                .append("| Aggregate T01–T13 | Reported 12 passed (T13 not in baseline) | ")
                 .append(countStatus("PASSED")).append(" passed, ")
                 .append(countStatus("FAILED")).append(" failed, ")
                 .append(countStatus("BLOCKED")).append(" blocked, ")
@@ -2147,6 +2298,7 @@ class Dsh2027EvaluationIT {
         values.put("T10", "Idempotent replay and writer boundary");
         values.put("T11", "Post-commit V2 snapshot corruption");
         values.put("T12", "Missing historical input after V3");
+        values.put("T13", "Longitudinal competing semantic revision and selective historical audit");
         return values;
     }
 
@@ -2161,6 +2313,7 @@ class Dsh2027EvaluationIT {
         if ("T09".equals(id)) return "GraphDB exact rollback after reached failpoint; ordinary reset path succeeds";
         if ("T10".equals(id)) return "one publication; guarded writer and network boundary";
         if ("T11".equals(id)) return "append FAIL with one unexpected triple";
+        if ("T13".equals(id)) return "six inserts; preserve competing interpretation; two PASS; targeted V3 fault FAIL";
         return "PASS after V3; then append INDETERMINATE for missing V1";
     }
 
