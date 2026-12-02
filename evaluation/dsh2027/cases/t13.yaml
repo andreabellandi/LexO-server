@@ -1,0 +1,38 @@
+test_id: T13
+title: Longitudinal semantic revision with competing analyses
+status: PROPOSED_NOT_EXECUTED
+baseline: V1 ratio; V2 haraz; one-sense candidate A suspended for V2
+source_evidence:
+  - https://www.cdec.it/formazione/percorsi/per-la-storia-della-shoah/i-testi-programmatici-del-razzismo-e-dellantisemitismo-fascista/
+  - https://www.senato.it/istituzione/la-costituzione/principi-fondamentali/articolo-3
+qualification: >
+  A controlled hypothetical editorial choice. B and C are schematic sense
+  identifiers, not historically established meanings; the documents do not
+  independently demonstrate a lexical sense split.
+destination: V3
+decisions:
+  - claim: existing single-sense proposal A
+    outcome: suspended
+    version: V3
+    preserve_previous_decision: V2
+  - claim: alternative two-sense proposal B/C
+    outcome: adopted
+    version: V3
+expected:
+  v1: 6 explicit triples, unchanged
+  v2: 6 explicit triples, unchanged
+  v3: 12 explicit triples matching fixtures/expected-v3.ttl
+  authorized_insertions: 6
+  authorized_deletions: 0
+  candidate_A_assertions: 0
+  alternative_A_publication_operations: 0
+  historical_publication_audit: PASS
+  new_publication_audit: PASS
+  partial_preview: HTTP 200 and partialClaims true, no mutation
+  mixed_preview_and_publish: HTTP 422 LEXINT_DECISION_NOT_ELIGIBLE, no mutation
+  audit_after_missing_reference_in_V3_snapshot: FAIL with 1 missing and 0 unexpected
+  old_transition_after_V3_corruption: PASS
+  limitations: >
+    Partial-preview acceptance exposes that exact authorization is not
+    lexical completeness. The run is not a user study or a philological
+    adjudication and does not add a lexical completeness validator.
