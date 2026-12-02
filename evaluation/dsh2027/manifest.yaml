@@ -1,4 +1,4 @@
-fixture_version: "1.1.0"
+fixture_version: "1.2.0-dhq-t13"
 frozen_at_utc: "2026-11-20T00:00:00Z"
 correction_version: "1.0"
 baseline_reference:
@@ -31,6 +31,8 @@ ontology_hashes:
   lexint-shapes.ttl: 3c1e6a5e01918a01fbb8813602b87742e9bca2be951bd6eb6e1ee5df401bafbf
   lexint-publication-shapes.ttl: c797bc223a6e8320fd613792f31bb14e1270653ae225a4428239ea63a35be2be
 source_hashes:
+  cases/t13.yaml: 4b11a6c47ffa423a80dda599533e057201afac3d505ca5605942156593c3925a
+  fixtures/expected-v3.ttl: 69ee122a9425c72a9bb78f8254f00d5218680f3cca777d89a605f66bf99a7c81
   cases/comparison.yaml: 5738ec52e38cc53f30d45c821a439a3607003171a3b7599d437d573a5ffdab0b
   cases/t01.yaml: 54ce56675bd1430bb69102e51671d0bac2f0c63fe75f4a351e420e938525725e
   cases/t02.yaml: 94f831ce1574e67bce1235e37e4356d4de9f1c4582e4e8ef3f37f514f677e574
@@ -67,10 +69,13 @@ source_hashes:
 expected:
   v1: "ratio asserted; haraz absent"
   v2: "ratio removed; haraz asserted; all unrelated fixture triples preserved"
+  v3: "haraz retained; six coordinated sense triples added; single-sense alternative unasserted"
   selected_insertions: 1
   selected_deletions: 1
   semantic_candidates: 3
   documentary_sources: 2
+  v3_selected_insertions: 6
+  v3_selected_deletions: 0
 runtime_mapping:
   file: results/<run_id>/artifacts/run-ids.json
   generated_by_services: true
