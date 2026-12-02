@@ -1,0 +1,22 @@
+@prefix ex: <https://example.org/dsh2027/> .
+@prefix ontolex: <http://www.w3.org/ns/lemon/ontolex#> .
+@prefix lemonEty: <http://lari-datasets.ilc.cnr.it/lemonEty#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# Independent expected V3. Schematic sense and concept identifiers, not
+# a claim that the two historical contexts establish two lexical senses.
+ex:razza a ontolex:LexicalEntry ;
+    rdfs:label "razza"@it ;
+    dcterms:language "it" ;
+    lemonEty:etymology ex:etyHaraz ;
+    ontolex:sense ex:senseCandidateB, ex:senseCandidateC .
+
+ex:senseCandidateB a ontolex:LexicalSense ;
+    ontolex:reference ex:conceptCandidateB .
+
+ex:senseCandidateC a ontolex:LexicalSense ;
+    ontolex:reference ex:conceptCandidateC .
+
+ex:unrelatedEntry a ontolex:LexicalEntry ;
+    rdfs:label "controllo invariato"@it .
